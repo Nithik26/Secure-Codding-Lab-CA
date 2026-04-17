@@ -1,0 +1,134 @@
+
+========================================
+   SECURE USER AUTHENTICATION SYSTEM
+========================================
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 1
+
+=== Register ===
+Enter username: Alice
+Enter password: Secure1
+✅ Registration successful!
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 1
+
+=== Register ===
+Enter username: a1
+WARNING:root:Registration failed - invalid username format
+❌ Username must be 3-15 alphanumeric characters only
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 1
+
+=== Register ===
+Enter username: Bob123
+Enter password: abc
+WARNING:root:Registration failed - weak password
+❌ Password must be at least 6 characters
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 1
+
+=== Register ===
+Enter username: Secure1
+Enter password: Alice1
+✅ Registration successful!
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 2
+
+=== Login ===
+Enter username: Secure1
+Enter password: Alice1
+✅ Login successful! Welcome, Secure1
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 1
+
+=== Register ===
+Enter username: Alice123
+Enter password: Secure123
+✅ Registration successful!
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 2
+
+=== Login ===
+Enter username: Alice123
+Enter password: fdisfb
+WARNING:root:Failed login attempt
+❌ Invalid credentials. 2 attempt(s) remaining.
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): Alice123
+WARNING:root:Invalid menu option entered
+❌ Invalid choice. Please enter 1, 2, or 3.
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 2
+
+=== Login ===
+Enter username: Alice123
+Enter password: fdsyugcdsh
+WARNING:root:Failed login attempt
+❌ Invalid credentials. 1 attempt(s) remaining.
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 2
+
+=== Login ===
+Enter username: Alice123
+Enter password: fdsiofsk
+WARNING:root:Failed login attempt
+🔒 Account locked due to too many failed attempts.
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 2
+
+=== Login ===
+Enter username: Alice123
+WARNING:root:Locked account login attempted
+🔒 Account locked due to too many failed attempts. Contact admin.
+
+1. Register
+2. Login
+3. Exit
+
+Choose option (1/2/3): 3
+
+👋 Exiting securely. Goodbye!
