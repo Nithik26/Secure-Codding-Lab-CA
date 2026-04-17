@@ -1,134 +1,201 @@
+import re
+import hashlib
+import logging
 
-========================================
-   SECURE USER AUTHENTICATION SYSTEM
-========================================
+# ─────────────────────────────────────────────
+#  SECURE LOGGING SETUP (Feature 4)
+#  - Logs to file only, never prints sensitive data
+# ─────────────────────────────────────────────
+logging.basicConfig(
+    filename='app.log',
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
 
-1. Register
-2. Login
-3. Exit
+# ─────────────────────────────────────────────
+#  IN-MEMORY DATABASE (Feature 5 - Least Privilege)
+#  - Stores only username → hashed password
+#  - No plaintext passwords ever stored
+# ─────────────────────────────────────────────
+users_db = {}
 
-Choose option (1/2/3): 1
+# ─────────────────────────────────────────────
+#  BRUTE FORCE TRACKER (Feature 6 - Account Lockout)
+#  - Tracks failed attempts per username
+# ─────────────────────────────────────────────
+login_attempts = {}
+MAX_ATTEMPTS = 3
 
-=== Register ===
-Enter username: Alice
-Enter password: Secure1
-✅ Registration successful!
 
-1. Register
-2. Login
-3. Exit
+# ══════════════════════════════════════════════
+#  FEATURE 1: INPUT VALIDATION
+# ══════════════════════════════════════════════
 
-Choose option (1/2/3): 1
+def validate_username(username):
+    """
+    Username rules:
+      - Only alphanumeric characters allowed
+      - Length must be between 3 and 15 characters
+      - Blocks special chars (prevents injection attempts)
+    """
+    if not username:
+        return False, "Username cannot be empty"
+    if not re.match(r"^[a-zA-Z0-9]{3,15}$", username):
+        return False, "Username must be 3-15 alphanumeric characters only"
+    return True, "OK"
 
-=== Register ===
-Enter username: a1
-WARNING:root:Registration failed - invalid username format
-❌ Username must be 3-15 alphanumeric characters only
 
-1. Register
-2. Login
-3. Exit
+def validate_password(password):
+    """
+    Password rules (Feature 1 + supports Feature 2):
+      - Minimum 6 characters
+      - At least one uppercase letter
+      - At least one digit
+    """
+    if len(password) < 6:
+        return False, "Password must be at least 6 characters"
+    if not re.search(r"[A-Z]", password):
+        return False, "Password must contain at least one uppercase letter"
+    if not re.search(r"[0-9]", password):
+        return False, "Password must contain at least one digit"
+    return True, "OK"
 
-Choose option (1/2/3): 1
 
-=== Register ===
-Enter username: Bob123
-Enter password: abc
-WARNING:root:Registration failed - weak password
-❌ Password must be at least 6 characters
+# ══════════════════════════════════════════════
+#  FEATURE 2: PASSWORD HASHING
+# ══════════════════════════════════════════════
 
-1. Register
-2. Login
-3. Exit
+def hash_password(password):
+    """
+    Hashes password using SHA-256.
+    Plaintext password is never stored anywhere.
+    """
+    return hashlib.sha256(password.encode()).hexdigest()
 
-Choose option (1/2/3): 1
 
-=== Register ===
-Enter username: Secure1
-Enter password: Alice1
-✅ Registration successful!
+# ══════════════════════════════════════════════
+#  REGISTER
+# ══════════════════════════════════════════════
 
-1. Register
-2. Login
-3. Exit
+def register():
+    print("\n=== Register ===")
 
-Choose option (1/2/3): 2
+    username = input("Enter username: ")
 
-=== Login ===
-Enter username: Secure1
-Enter password: Alice1
-✅ Login successful! Welcome, Secure1
+    # Feature 1: Validate username
+    valid, msg = validate_username(username)
+    if not valid:
+        print(f"❌ {msg}")
+        logging.warning("Registration failed - invalid username format")
+        return
 
-1. Register
-2. Login
-3. Exit
+    # Feature 5: Check for duplicate username (least privilege / data integrity)
+    if username in users_db:
+        print("❌ Username already exists. Please choose another.")
+        logging.warning("Registration attempt with existing username")
+        return
 
-Choose option (1/2/3): 1
+    password = input("Enter password: ")
 
-=== Register ===
-Enter username: Alice123
-Enter password: Secure123
-✅ Registration successful!
+    # Feature 1: Validate password strength
+    valid, msg = validate_password(password)
+    if not valid:
+        print(f"❌ {msg}")
+        logging.warning("Registration failed - weak password")
+        return
 
-1. Register
-2. Login
-3. Exit
+    # Feature 2: Hash password before storing
+    hashed = hash_password(password)
+    users_db[username] = hashed
 
-Choose option (1/2/3): 2
+    # Feature 4: Log event WITHOUT sensitive data
+    logging.info("New user registered successfully")
+    print("✅ Registration successful!")
 
-=== Login ===
-Enter username: Alice123
-Enter password: fdisfb
-WARNING:root:Failed login attempt
-❌ Invalid credentials. 2 attempt(s) remaining.
 
-1. Register
-2. Login
-3. Exit
+# ══════════════════════════════════════════════
+#  LOGIN
+# ══════════════════════════════════════════════
 
-Choose option (1/2/3): Alice123
-WARNING:root:Invalid menu option entered
-❌ Invalid choice. Please enter 1, 2, or 3.
+def login():
+    print("\n=== Login ===")
 
-1. Register
-2. Login
-3. Exit
+    username = input("Enter username: ")
 
-Choose option (1/2/3): 2
+    # Feature 6: Check if account is locked due to too many failed attempts
+    if login_attempts.get(username, 0) >= MAX_ATTEMPTS:
+        print("🔒 Account locked due to too many failed attempts. Contact admin.")
+        logging.warning("Locked account login attempted")
+        return
 
-=== Login ===
-Enter username: Alice123
-Enter password: fdsyugcdsh
-WARNING:root:Failed login attempt
-❌ Invalid credentials. 1 attempt(s) remaining.
+    password = input("Enter password: ")
 
-1. Register
-2. Login
-3. Exit
+    # Feature 2: Hash input password to compare with stored hash
+    hashed = hash_password(password)
 
-Choose option (1/2/3): 2
+    # Feature 5: Safe lookup — no plaintext comparison
+    if users_db.get(username) == hashed:
+        # Reset failed attempts on successful login
+        login_attempts[username] = 0
+        print("✅ Login successful! Welcome,", username)
+        # Feature 4: Log success without any password info
+        logging.info("Successful login")
+    else:
+        # Feature 6: Increment failed attempt counter
+        login_attempts[username] = login_attempts.get(username, 0) + 1
+        attempts_left = MAX_ATTEMPTS - login_attempts[username]
 
-=== Login ===
-Enter username: Alice123
-Enter password: fdsiofsk
-WARNING:root:Failed login attempt
-🔒 Account locked due to too many failed attempts.
+        if attempts_left > 0:
+            print(f"❌ Invalid credentials. {attempts_left} attempt(s) remaining.")
+        else:
+            print("🔒 Account locked due to too many failed attempts.")
 
-1. Register
-2. Login
-3. Exit
+        # Feature 4: Log warning WITHOUT revealing what was wrong
+        logging.warning("Failed login attempt")
 
-Choose option (1/2/3): 2
 
-=== Login ===
-Enter username: Alice123
-WARNING:root:Locked account login attempted
-🔒 Account locked due to too many failed attempts. Contact admin.
+# ══════════════════════════════════════════════
+#  MAIN MENU
+# ══════════════════════════════════════════════
 
-1. Register
-2. Login
-3. Exit
+def main():
+    print("\n" + "="*40)
+    print("   SECURE USER AUTHENTICATION SYSTEM")
+    print("="*40)
 
-Choose option (1/2/3): 3
+    while True:
+        try:
+            print("\n1. Register")
+            print("2. Login")
+            print("3. Exit")
 
-👋 Exiting securely. Goodbye!
+            choice = input("\nChoose option (1/2/3): ").strip()
+
+            if choice == "1":
+                register()
+            elif choice == "2":
+                login()
+            elif choice == "3":
+                print("\n👋 Exiting securely. Goodbye!")
+                logging.info("Application exited normally")
+                break
+            else:
+                # Feature 1: Validate menu input
+                print("❌ Invalid choice. Please enter 1, 2, or 3.")
+                logging.warning("Invalid menu option entered")
+
+        except KeyboardInterrupt:
+            # Feature 3: Handle Ctrl+C gracefully
+            print("\n\n⚠️  Session interrupted.")
+            logging.warning("Session interrupted by user")
+            break
+
+        except Exception:
+            # Feature 3: Secure Error Handling
+            # Generic message shown to user — no internal details leaked
+            print("⚠️  Something went wrong. Please try again.")
+            logging.error("Unexpected error occurred")
+
+
+if __name__ == "__main__":
+    main()
